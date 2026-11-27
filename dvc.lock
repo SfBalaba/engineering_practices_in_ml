@@ -31,11 +31,11 @@ stages:
       size: 1062
     params:
       params.yaml:
-        prepare.drop_duplicates: false
-        prepare.min_words: 0
+        prepare.drop_duplicates: true
+        prepare.min_words: 20
     outs:
     - path: data/processed
       hash: md5
-      md5: 683e44b07e49c3ff5a39b3a9cc8716c2.dir
-      size: 45853516
+      md5: dc3a1ea3e6ebe3c55c51d35869a64226.dir
+      size: 45841665
       nfiles: 3
