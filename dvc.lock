@@ -1,0 +1,15 @@
+schema: '2.0'
+stages:
+  get_data:
+    cmd: uv run python -m src.get_data
+    deps:
+    - path: src/get_data.py
+      hash: md5
+      md5: 048bc0790922ff255ee05671adb8148c
+      size: 1813
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: efbbef94fc19778e762bad93f8dc5c40.dir
+      size: 47212348
+      nfiles: 3
