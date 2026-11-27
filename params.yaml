@@ -1,0 +1,5 @@
+prepare:
+  # Минимальное число слов в отзыве (только train).
+  min_words: 0
+  # Удалять ли повторяющиеся тексты (только train).
+  drop_duplicates: false

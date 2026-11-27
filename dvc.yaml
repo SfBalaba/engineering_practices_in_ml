@@ -5,3 +5,14 @@ stages:
     - src/get_data.py
     outs:
     - data/raw
+  prepare:
+    cmd: uv run python -m src.prepare
+    deps:
+    - src/prepare.py
+    - data/raw
+    - src/utils.py
+    params:
+    - prepare.min_words
+    - prepare.drop_duplicates
+    outs:
+    - data/processed

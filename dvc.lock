@@ -13,3 +13,29 @@ stages:
       md5: efbbef94fc19778e762bad93f8dc5c40.dir
       size: 47212348
       nfiles: 3
+  prepare:
+    cmd: uv run python -m src.prepare
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: efbbef94fc19778e762bad93f8dc5c40.dir
+      size: 47212348
+      nfiles: 3
+    - path: src/prepare.py
+      hash: md5
+      md5: cd73605f6859b4ecc3a147deb6753d8b
+      size: 1698
+    - path: src/utils.py
+      hash: md5
+      md5: ab58a856b7b67f0c364966626d7d0726
+      size: 1062
+    params:
+      params.yaml:
+        prepare.drop_duplicates: false
+        prepare.min_words: 0
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 683e44b07e49c3ff5a39b3a9cc8716c2.dir
+      size: 45853516
+      nfiles: 3
