@@ -105,6 +105,23 @@ print(model.predict(["Отличный фильм!"]))  # 0 — негатив, 
 
 > `pickle.load` выполняет произвольный код — загружайте только собственные артефакты.
 
+## Эксперименты (MLflow)
+
+```bash
+uv run dvc repro                      # подготовить данные
+uv run python -m src.experiments      # три эксперимента, ~2 минуты
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db   # http://127.0.0.1:5000
+```
+
+- Варианты: `baseline` (TF-IDF по словам + LogisticRegression), `word-bigrams`
+  (добавлены биграммы слов), `char-ngrams` (символьные n-граммы 3–5).
+- Все обучаются на одном train и сравниваются по `val_f1_macro` на одном validation.
+  Метрики на test считаются только для выбранного варианта.
+- В каждом run: параметры, метрики, модель; в tags — версия данных и Git commit.
+- Запуски хранятся локально в `mlflow.db` и `mlartifacts/` (в Git не попадают).
+- Скрипт требует чистого рабочего дерева Git, чтобы commit в тегах соответствовал коду.
+  Для отладки есть флаг `--allow-dirty`.
+
 ## Отчёт
 
 - [reports/hw-1.md](reports/hw-1.md) — загрузка данных, pre-commit, обучение;

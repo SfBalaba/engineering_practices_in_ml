@@ -227,3 +227,8 @@ data/raw/
 artifacts/*
 !artifacts/.gitkeep
 .env
+
+# MLflow
+mlflow.db
+mlartifacts/
+mlruns/
