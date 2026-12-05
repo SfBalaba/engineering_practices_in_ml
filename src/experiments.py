@@ -12,10 +12,10 @@ import json
 import subprocess
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 import mlflow
+import mlflow.data
 import mlflow.sklearn
 import numpy as np
 import pandas as pd
@@ -62,33 +62,33 @@ def processed_md5(lock_text: str) -> str:
     return next(out["md5"] for out in outs if out["path"] == str(DATA_DIR))
 
 
-def get_data_version() -> dict[str, str]:
-    """Версия данных: хеш data/processed из dvc.lock и соответствующий ему тег data-*."""
+def get_data_md5() -> str:
+    """Версия данных: md5-хеш data/processed из dvc.lock (данные должны ему соответствовать)."""
     status = json.loads(run_command(sys.executable, "-m", "dvc", "status", "--json"))
     if status:
         raise SystemExit(f"Данные не соответствуют dvc.lock, выполните: uv run dvc repro\n{status}")
-
-    md5 = processed_md5(Path("dvc.lock").read_text(encoding="utf-8"))
-    matching = [
-        tag
-        for tag in run_command("git", "tag", "--list", "data-*").splitlines()
-        if processed_md5(run_command("git", "show", f"{tag}:dvc.lock")) == md5
-    ]
-    return {"data_version": ",".join(matching) or "untagged", "data_md5": md5}
+    return processed_md5(Path("dvc.lock").read_text(encoding="utf-8"))
 
 
-def get_git_info(allow_dirty: bool) -> dict[str, str]:
+def get_git_commit(allow_dirty: bool) -> str:
     dirty = bool(run_command("git", "status", "--porcelain"))
     if dirty and not allow_dirty:
         raise SystemExit(
             "Есть незакоммиченные изменения: Git commit в тегах не описывал бы код запуска.\n"
             "Сделайте commit или запустите с --allow-dirty (только для отладки)."
         )
-    return {"git_commit": run_command("git", "rev-parse", "HEAD"), "git_dirty": str(dirty).lower()}
+    commit = run_command("git", "rev-parse", "HEAD")
+    return f"{commit}-dirty" if dirty else commit
 
 
-def load_split(name: str) -> pd.DataFrame:
-    return pd.read_json(DATA_DIR / f"{name}.jsonl", lines=True)
+def load_split(name: str) -> tuple[pd.DataFrame, mlflow.data.pandas_dataset.PandasDataset]:
+    """Читает сплит и описывает его как датасет MLflow (источник — файл в data/processed)."""
+    path = DATA_DIR / f"{name}.jsonl"
+    df = pd.read_json(path, lines=True)
+    dataset = mlflow.data.from_pandas(
+        df, source=str(path.resolve()), name=f"kinopoisk_{name}", targets="label"
+    )
+    return df, dataset
 
 
 def build_model(params: dict) -> Pipeline:
@@ -137,8 +137,7 @@ def main() -> None:
     parser.add_argument("--artifacts-dir", type=Path, default=ARTIFACTS_DIR)
     args = parser.parse_args()
 
-    tags = {**get_git_info(args.allow_dirty), **get_data_version()}
-    tags["suite_id"] = datetime.now().strftime("%Y%m%d-%H%M%S")
+    tags = {"git_commit": get_git_commit(args.allow_dirty), "data_md5": get_data_md5()}
 
     mlflow.set_tracking_uri(args.tracking_uri)
     if mlflow.get_experiment_by_name(EXPERIMENT_NAME) is None:
@@ -147,20 +146,18 @@ def main() -> None:
         )
     mlflow.set_experiment(EXPERIMENT_NAME)
 
-    train, val, test = (load_split(s) for s in ("train", "validation", "test"))
+    (train, train_ds), (val, val_ds), (test, test_ds) = (
+        load_split(s) for s in ("train", "validation", "test")
+    )
     results, models, baseline_pred = {}, {}, None
 
     for name, changes in EXPERIMENTS.items():
         params = {**BASELINE_PARAMS, **changes}
         with mlflow.start_run(run_name=name) as run:
-            mlflow.set_tags(
-                {
-                    **tags,
-                    "change_vs_baseline": json.dumps(changes) if changes else "нет (baseline)",
-                    "selected": "false",
-                }
-            )
-            mlflow.log_params({**params, "n_train": len(train), "n_validation": len(val)})
+            mlflow.set_tags(tags)
+            mlflow.log_params(params)
+            mlflow.log_input(train_ds, context="training")
+            mlflow.log_input(val_ds, context="validation")
 
             started = time.time()
             model = build_model(params).fit(train["text"], train["label"])
@@ -206,8 +203,7 @@ def main() -> None:
     run_id, model = models[best]
     test_metrics = compute_metrics(test["label"], model.predict(test["text"]))
     with mlflow.start_run(run_id=run_id):
-        mlflow.set_tag("selected", "true")
-        mlflow.log_param("n_test", len(test))
+        mlflow.log_input(test_ds, context="test")
         mlflow.log_metrics({f"test_{key}": value for key, value in test_metrics.items()})
 
     print()
