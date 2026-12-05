@@ -127,3 +127,4 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db   # http://127.0.0.1:50
 
 - [reports/hw-1.md](reports/hw-1.md) — загрузка данных, pre-commit, обучение;
 - [reports/hw-2.md](reports/hw-2.md) — DVC: пайплайн, remote, версии данных.
+- [reports/hw-3.md](reports/hw-3.md) — mlflow: эксперименты, артефакты запусков и моделей, таблица runs, сравнение runs.
