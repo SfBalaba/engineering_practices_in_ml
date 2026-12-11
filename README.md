@@ -24,19 +24,27 @@ uv sync --locked
 uv run pre-commit install   # опционально: хуки при git commit
 ```
 
-## Загрузка и подготовка данных
+## Пайплайн: данные, обучение, оценка
 
 ```bash
-uv run dvc repro
+uv run dvc repro          # весь пайплайн, ~1 минута на CPU
+uv run dvc metrics show   # метрики на test
 ```
 
 DVC выполняет этапы из `dvc.yaml`:
 
 1. `get_data` — загружает датасет в `data/raw/`;
-2. `prepare` — очищает и фильтрует данные в `data/processed/` (настройки в `params.yaml`).
+2. `prepare` — очищает и фильтрует данные в `data/processed/` (секция `prepare` в `params.yaml`);
+3. `train` — обучает модель на train и сохраняет `artifacts/model.pkl` (секция `train` в `params.yaml`);
+4. `evaluate` — оценивает модель на test и записывает `artifacts/metrics.json`.
 
-Этапы, у которых не изменились входы и параметры, пропускаются. Загрузить датасет заново:
-`uv run dvc repro -f get_data`. Граф этапов: `uv run dvc dag`.
+Этапы, у которых не изменились код, входные данные и параметры, пропускаются. Результаты прошлых
+запусков DVC хранит в run-cache, поэтому возврат к старым параметрам не требует переобучения.
+Граф этапов: `uv run dvc dag`. Принудительно перезапустить всё: `uv run dvc repro -f`,
+только загрузку данных: `uv run dvc repro -f get_data`.
+
+Пока идёт `dvc repro`, не меняйте `params.yaml` и код: в `dvc.lock` запишутся параметры,
+не соответствующие обученной модели.
 
 Отдельно только загрузку можно запустить командой `uv run python -m src.get_data`.
 Скрипт пересоздаёт `data/raw/` и проверяет, что все ожидаемые файлы созданы и не пусты.
@@ -76,22 +84,19 @@ uv run pre-commit run --all-files
 Настройки Ruff — в `pyproject.toml`, хуки (ruff, ruff-format, проверка `uv.lock`,
 базовые проверки файлов) — в `.pre-commit-config.yaml`.
 
-## Обучение
+## Модель
 
-Обучение использует `data/processed/`, поэтому сначала выполните `uv run dvc repro`.
+Обучение и оценка входят в пайплайн (`uv run dvc repro`). Параметры модели лежат в секции
+`train` файла `params.yaml`: признаки (`analyzer`, `ngram_min`, `ngram_max`, `min_df`,
+`sublinear_tf`) и классификатор (`C`, `max_iter`, `seed`). Текущие значения — лучший вариант
+`char-ngrams`, выбранный по **validation** в экспериментах ДЗ-3. После изменения параметра
+достаточно выполнить `uv run dvc repro`: перезапустятся только `train` и `evaluate`.
+`src/train.py` проверяет параметры и при ошибке останавливает пайплайн с понятным сообщением.
 
-```bash
-uv run python -m src.train
-```
-
-Обучение занимает ~3 минуты на CPU.
-
-- Тексты уже очищены на этапе `prepare` (`src/utils.py::clean_text`).
-- Подбор гиперпараметров (`ngram_range`, `min_df`, `C`) идёт по **validation**.
-- Лучшая модель обучается на train и один раз оценивается на **test**.
-- Сохраняются (заново при каждом запуске):
-  - `artifacts/model.pkl` — pickle `sklearn.Pipeline` (TF-IDF + LogisticRegression);
-  - `artifacts/metrics.json` — только метрики на test (`accuracy`, `f1_macro`).
+- `artifacts/model.pkl` — pickle `sklearn.Pipeline` (TF-IDF + LogisticRegression),
+  хранится в кеше DVC;
+- `artifacts/metrics.json` — только метрики на **test** (`accuracy`, `f1_macro`),
+  хранится в Git. Сравнить с последним коммитом: `uv run dvc metrics diff`.
 
 Использование модели (из корня репозитория, пайплайн принимает сырой текст):
 
@@ -126,5 +131,6 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db   # http://127.0.0.1:50
 ## Отчёт
 
 - [reports/hw-1.md](reports/hw-1.md) — загрузка данных, pre-commit, обучение;
-- [reports/hw-2.md](reports/hw-2.md) — DVC: пайплайн, remote, версии данных.
-- [reports/hw-3.md](reports/hw-3.md) — mlflow: эксперименты, артефакты запусков и моделей, таблица runs, сравнение runs.
+- [reports/hw-2.md](reports/hw-2.md) — DVC: пайплайн, remote, версии данных;
+- [reports/hw-3.md](reports/hw-3.md) — MLflow: эксперименты, артефакты запусков и моделей, таблица runs, сравнение runs;
+- [reports/hw-4.md](reports/hw-4.md) — пайплайн DVC: граф, cache, пересчёт после изменений, обработка ошибок.
