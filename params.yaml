@@ -1,0 +1,18 @@
+prepare:
+  # Минимальное число слов в отзыве (только train).
+  min_words: 20
+  # Удалять ли повторяющиеся тексты (только train).
+  drop_duplicates: true
+
+train:
+  # Признаки: символьные n-граммы длиной от ngram_min до ngram_max (вариант char-ngrams из ДЗ-3).
+  analyzer: char_wb
+  ngram_min: 3
+  ngram_max: 5
+  # Минимальное число отзывов, в которых должна встретиться n-грамма.
+  min_df: 2
+  sublinear_tf: true
+  # Классификатор: чем больше C, тем слабее регуляризация.
+  C: 1.0
+  max_iter: 1000
+  seed: 42
