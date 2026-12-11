@@ -20,12 +20,10 @@ import mlflow.sklearn
 import numpy as np
 import pandas as pd
 import yaml
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
-from sklearn.pipeline import Pipeline
 
-from src.utils import clean_text, compute_metrics
+from src.train import build_model
+from src.utils import compute_metrics
 
 DATA_DIR = Path("data/processed")
 TRACKING_URI = "sqlite:///mlflow.db"
@@ -89,30 +87,6 @@ def load_split(name: str) -> tuple[pd.DataFrame, mlflow.data.pandas_dataset.Pand
         df, source=str(path.resolve()), name=f"kinopoisk_{name}", targets="label"
     )
     return df, dataset
-
-
-def build_model(params: dict) -> Pipeline:
-    return Pipeline(
-        [
-            (
-                "tfidf",
-                TfidfVectorizer(
-                    analyzer=params["analyzer"],
-                    ngram_range=(params["ngram_min"], params["ngram_max"]),
-                    min_df=params["min_df"],
-                    sublinear_tf=params["sublinear_tf"],
-                    # Для analyzer="word" и "char_wb" одинаково очищает сырой текст.
-                    preprocessor=clean_text,
-                ),
-            ),
-            (
-                "clf",
-                LogisticRegression(
-                    C=params["C"], max_iter=params["max_iter"], random_state=params["seed"]
-                ),
-            ),
-        ]
-    )
 
 
 def bootstrap_delta(y_true, baseline_pred, pred) -> tuple[float, float]:

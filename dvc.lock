@@ -31,11 +31,67 @@ stages:
       size: 1062
     params:
       params.yaml:
-        prepare.drop_duplicates: true
-        prepare.min_words: 20
+        prepare:
+          min_words: 20
+          drop_duplicates: true
     outs:
     - path: data/processed
       hash: md5
       md5: dc3a1ea3e6ebe3c55c51d35869a64226.dir
       size: 45841665
       nfiles: 3
+  train:
+    cmd: uv run python -m src.train
+    deps:
+    - path: data/processed/train.jsonl
+      hash: md5
+      md5: 5d5285629b5fac03fd12cb56b1ab9763
+      size: 35606078
+    - path: src/train.py
+      hash: md5
+      md5: bc054acbf66ade9eba36a80d34a5dcee
+      size: 2047
+    - path: src/utils.py
+      hash: md5
+      md5: ab58a856b7b67f0c364966626d7d0726
+      size: 1062
+    params:
+      params.yaml:
+        train:
+          analyzer: char_wb
+          ngram_min: 3
+          ngram_max: 5
+          min_df: 2
+          sublinear_tf: true
+          C: 1.0
+          max_iter: 1000
+          seed: 42
+    outs:
+    - path: artifacts/model.pkl
+      hash: md5
+      md5: 748c0a472b7b5e07e121b57fb0c1cd84
+      size: 8236114
+  evaluate:
+    cmd: uv run python -m src.evaluate
+    deps:
+    - path: artifacts/model.pkl
+      hash: md5
+      md5: 748c0a472b7b5e07e121b57fb0c1cd84
+      size: 8236114
+    - path: data/processed/test.jsonl
+      hash: md5
+      md5: ab7b6f27f5d0f483ec2a658834795b52
+      size: 5059468
+    - path: src/evaluate.py
+      hash: md5
+      md5: 83edc075846f552fae88e7912cf31b1a
+      size: 770
+    - path: src/utils.py
+      hash: md5
+      md5: ab58a856b7b67f0c364966626d7d0726
+      size: 1062
+    outs:
+    - path: artifacts/metrics.json
+      hash: md5
+      md5: aa3021b5e6ac24077d6b0b9f984a72ef
+      size: 57
