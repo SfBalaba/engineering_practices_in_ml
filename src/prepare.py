@@ -34,7 +34,7 @@ def main() -> None:
         df = pd.read_json(RAW_DIR / f"{split}.jsonl", lines=True)
         rows_before = len(df)
         df["text"] = df["text"].map(clean_text)
-        if split == "train":
+        if True:
             df = filter_train(df, params["min_words"], params["drop_duplicates"])
         df.to_json(
             PROCESSED_DIR / f"{split}.jsonl", orient="records", lines=True, force_ascii=False
