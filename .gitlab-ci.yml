@@ -2,6 +2,7 @@
 
 stages:
   - check
+  - train
 
 default:
   # Версия uv закреплена в образе, версии библиотек — в uv.lock.
@@ -32,3 +33,19 @@ secret_detection:
   stage: check
   # В образе сканера нет uv, поэтому общий before_script не нужен.
   before_script: []
+
+smoke-train:
+  stage: train
+  # Обучение начинается, только если прошли обе проверки.
+  needs: [lint, test]
+  variables:
+    # В образе нет git, он здесь не нужен: хеш коммита берётся из CI_COMMIT_SHA.
+    GIT_PYTHON_REFRESH: quiet
+  # MLFLOW_TRACKING_URI и MLFLOW_TRACKING_TOKEN заданы в Settings -> CI/CD -> Variables.
+  script:
+    - uv run dvc repro prepare
+    - uv run python -m src.smoke_train
+  artifacts:
+    paths:
+      - artifacts/smoke/metrics.json
+    expire_in: never
