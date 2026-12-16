@@ -2,7 +2,7 @@
 
 [![pipeline](https://gitlab.com/sf_balaba/engineering_practices_in_ml/badges/hw-6/pipeline.svg)](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines?ref=hw-6&status=success)
 
-Последний успешный pipeline: [#3210321040](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines/3210321040)
+Последний успешный pipeline: [#3210387060](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines/3210387060)
 ([все успешные](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines?ref=hw-6&status=success), новые сверху).
 
 ## Сайт проекта

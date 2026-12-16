@@ -5,8 +5,8 @@
 | Что | Ссылка |
 |---|---|
 | Репозиторий, ветка `hw-6` | [GitLab](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/tree/hw-6) |
-| Pipeline, который собрал и опубликовал сайт | [#3210321040](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines/3210321040) |
-| Job публикации | [pages #19059073649](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/jobs/19059073649) |
+| Pipeline, который собрал и опубликовал сайт | [#3210387060](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines/3210387060) |
+| Job публикации | [pages #19059611304](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/jobs/19059611304) |
 
 ## Сборка
 
