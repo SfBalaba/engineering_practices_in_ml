@@ -9,8 +9,11 @@ website:
     left:
       - href: index.qmd
         text: Главная
+      - href: results.qmd
+        text: Результаты
 
 format:
   html:
     theme: cosmo
     toc: true
+    fig-format: svg
