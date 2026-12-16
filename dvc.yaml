@@ -12,7 +12,26 @@ stages:
     - data/raw
     - src/utils.py
     params:
-    - prepare.min_words
-    - prepare.drop_duplicates
+    - prepare
     outs:
     - data/processed
+  train:
+    cmd: uv run python -m src.train
+    deps:
+    - src/train.py
+    - data/processed/train.jsonl
+    - src/utils.py
+    params:
+    - train
+    outs:
+    - artifacts/model.pkl
+  evaluate:
+    cmd: uv run python -m src.evaluate
+    deps:
+    - src/evaluate.py
+    - artifacts/model.pkl
+    - data/processed/test.jsonl
+    - src/utils.py
+    metrics:
+    - artifacts/metrics.json:
+        cache: false

@@ -1,97 +1,93 @@
-"""Обучение классификатора тональности: TF-IDF + LogisticRegression.
+"""Обучение модели: data/processed/train.jsonl -> artifacts/model.pkl.
 
-Гиперпараметры подбираются по validation-выборке, test используется один раз
-для итоговой оценки. В artifacts/metrics.json пишутся только метрики на test.
+Параметры модели читаются из секции train файла params.yaml.
 """
 
-import json
 import pickle
 import time
-from itertools import product
 from pathlib import Path
 
 import pandas as pd
+import yaml
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
-from src.utils import clean_text, compute_metrics
+from src.utils import clean_text
 
-DATA_DIR = Path("data/processed")
-ARTIFACTS_DIR = Path("artifacts")
-SEED = 42
-
-# Сетка гиперпараметров, перебираемая по validation.
-NGRAM_RANGES = [(1, 1), (1, 2)]
-MIN_DFS = [2, 5]
-CS = [0.3, 1.0, 3.0, 10.0]
+PARAMS_FILE = Path("params.yaml")
+TRAIN_FILE = Path("data/processed/train.jsonl")
+MODEL_FILE = Path("artifacts/model.pkl")
+REQUIRED_PARAMS = (
+    "analyzer", "ngram_min", "ngram_max", "min_df", "sublinear_tf", "C", "max_iter", "seed"
+)  # fmt: skip
 
 
-def load_split(name: str) -> pd.DataFrame:
-    """Загружает подготовленный сплит из data/processed."""
-    path = DATA_DIR / f"{name}.jsonl"
-    if not path.is_file():
-        raise FileNotFoundError(f"{path} не найден. Сначала выполните: uv run dvc repro")
-    return pd.read_json(path, lines=True)
+def validate_params(params: dict) -> None:
+    """Останавливает этап с понятным сообщением, если секция train в params.yaml некорректна."""
+    missing = [name for name in REQUIRED_PARAMS if name not in params]
+    if missing:
+        raise SystemExit(f"Ошибка в params.yaml: в секции train нет параметров {missing}")
+
+    errors = []
+    if params["analyzer"] not in ("word", "char", "char_wb"):
+        errors.append(
+            f"analyzer должен быть word, char или char_wb, получено {params['analyzer']!r}"
+        )
+    if not 1 <= params["ngram_min"] <= params["ngram_max"]:
+        errors.append(
+            "нужно 1 <= ngram_min <= ngram_max, "
+            f"получено ngram_min={params['ngram_min']}, ngram_max={params['ngram_max']}"
+        )
+    if params["min_df"] < 1:
+        errors.append(f"min_df должен быть >= 1, получено {params['min_df']}")
+    if params["C"] <= 0:
+        errors.append(f"C должен быть > 0, получено {params['C']}")
+    if params["max_iter"] < 1:
+        errors.append(f"max_iter должен быть >= 1, получено {params['max_iter']}")
+    if errors:
+        raise SystemExit("Ошибка в params.yaml (секция train):\n  - " + "\n  - ".join(errors))
 
 
-def make_vectorizer(
-    ngram_range: tuple[int, int], min_df: int, preprocessor=None
-) -> TfidfVectorizer:
-    return TfidfVectorizer(
-        ngram_range=ngram_range, min_df=min_df, sublinear_tf=True, preprocessor=preprocessor
-    )
-
-
-def make_classifier(c: float) -> LogisticRegression:
-    return LogisticRegression(C=c, max_iter=1000, random_state=SEED)
-
-
-def main() -> None:
-    started = time.time()
-    train, val, test = (load_split(s) for s in ("train", "validation", "test"))
-    print(f"train={len(train)}, validation={len(val)}, test={len(test)}")
-    print(f"Пример после предобработки: {train['text'].iloc[0][:150]!r}")
-
-    # Подбор гиперпараметров: обучаем на train, сравниваем на validation.
-    best_params, best_score = None, -1.0
-    for ngram_range, min_df in product(NGRAM_RANGES, MIN_DFS):
-        vectorizer = make_vectorizer(ngram_range, min_df)
-        x_train = vectorizer.fit_transform(train["text"])
-        x_val = vectorizer.transform(val["text"])
-        for c in CS:
-            clf = make_classifier(c).fit(x_train, train["label"])
-            score = compute_metrics(val["label"], clf.predict(x_val))["f1_macro"]
-            params = {"ngram_range": ngram_range, "min_df": min_df, "C": c}
-            print(f"validation f1_macro={score:.4f}  {params}")
-            if score > best_score:
-                best_params, best_score = params, score
-    print(f"Лучшие гиперпараметры: {best_params} (validation f1_macro={best_score:.4f})")
-
-    # Итоговая модель: лучшие параметры, обучение на train. Данные уже очищены в prepare,
-    # clean_text внутри пайплайна (идемпотентен) нужен, чтобы модель принимала сырой текст.
-    model = Pipeline(
+def build_model(params: dict) -> Pipeline:
+    return Pipeline(
         [
             (
                 "tfidf",
-                make_vectorizer(best_params["ngram_range"], best_params["min_df"], clean_text),
+                TfidfVectorizer(
+                    analyzer=params["analyzer"],
+                    ngram_range=(params["ngram_min"], params["ngram_max"]),
+                    min_df=params["min_df"],
+                    sublinear_tf=params["sublinear_tf"],
+                    # Позволяет подавать в сохранённую модель сырой текст.
+                    preprocessor=clean_text,
+                ),
             ),
-            ("clf", make_classifier(best_params["C"])),
+            (
+                "clf",
+                LogisticRegression(
+                    C=params["C"], max_iter=params["max_iter"], random_state=params["seed"]
+                ),
+            ),
         ]
-    ).fit(train["text"], train["label"])
+    )
 
-    # Единственная оценка на test.
-    test_metrics = compute_metrics(test["label"], model.predict(test["text"]))
 
-    ARTIFACTS_DIR.mkdir(exist_ok=True)
-    with open(ARTIFACTS_DIR / "model.pkl", "wb") as f:
+def main() -> None:
+    params = yaml.safe_load(PARAMS_FILE.read_text(encoding="utf-8"))["train"]
+    print(f"Параметры: {params}", flush=True)
+    validate_params(params)
+    train = pd.read_json(TRAIN_FILE, lines=True)
+    print(f"Обучение на {len(train)} отзывах...")
+
+    started = time.time()
+    model = build_model(params).fit(train["text"], train["label"])
+
+    MODEL_FILE.parent.mkdir(exist_ok=True)
+    with MODEL_FILE.open("wb") as f:
         pickle.dump(model, f)
-    with open(ARTIFACTS_DIR / "metrics.json", "w", encoding="utf-8") as f:
-        json.dump(test_metrics, f, indent=2)
-
-    print(f"Test metrics: {json.dumps(test_metrics)}")
-    print(f"Сохранено: {ARTIFACTS_DIR / 'model.pkl'}, {ARTIFACTS_DIR / 'metrics.json'}")
-    print(f"Время обучения: {time.time() - started:.0f} с")
+    print(f"Признаков: {len(model['tfidf'].vocabulary_)}, время: {time.time() - started:.0f} с")
+    print(f"Модель сохранена в {MODEL_FILE}")
 
 
 if __name__ == "__main__":
