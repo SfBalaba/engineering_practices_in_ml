@@ -14,33 +14,20 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import cloudpickle
 import mlflow
-import mlflow.sklearn
 import pandas as pd
-import sklearn
 import yaml
 from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline
 
-import src.utils
 from src.experiments import processed_md5
 from src.get_data import DATASET
+from src.gitlab_mlflow import check_environment, save_model_files
 from src.train import PARAMS_FILE, build_model, validate_params
 from src.utils import compute_metrics
 
 DATA_DIR = Path("data/processed")
 METRICS_FILE = Path("artifacts/smoke/metrics.json")
 EXPERIMENT_NAME = "kinopoisk-smoke-train"
-
-
-def check_environment() -> None:
-    """Без этих переменных MLflow молча записал бы run в локальный файл, а не в GitLab."""
-    missing = [
-        name for name in ("MLFLOW_TRACKING_URI", "MLFLOW_TRACKING_TOKEN") if not os.getenv(name)
-    ]
-    if missing:
-        raise SystemExit(f"Не заданы переменные окружения: {', '.join(missing)}")
 
 
 def git_commit() -> str:
@@ -51,24 +38,6 @@ def git_commit() -> str:
             ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True
         ).stdout.strip()
     )
-
-
-def log_model(model: Pipeline) -> None:
-    """Записывает модель файлами: mlflow.sklearn.log_model из MLflow 3 GitLab не поддерживает."""
-    # clean_text сохраняется внутри model.pkl, поэтому модель загружается без кода проекта.
-    cloudpickle.register_pickle_by_value(src.utils)
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "model"
-        mlflow.sklearn.save_model(
-            model,
-            path,
-            serialization_format="cloudpickle",
-            pip_requirements=[
-                f"scikit-learn=={sklearn.__version__}",
-                f"cloudpickle=={cloudpickle.__version__}",
-            ],
-        )
-        mlflow.log_artifacts(str(path))
 
 
 def main() -> None:
@@ -113,7 +82,9 @@ def main() -> None:
         METRICS_FILE.parent.mkdir(parents=True, exist_ok=True)
         METRICS_FILE.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
         mlflow.log_artifact(str(METRICS_FILE))
-        log_model(model)
+        with tempfile.TemporaryDirectory() as tmp:
+            save_model_files(model, Path(tmp) / "model")
+            mlflow.log_artifacts(str(Path(tmp) / "model"))
         print(f"Метрики на validation ({len(validation)} отзывов): {metrics}")
 
         if metrics["val_f1_macro"] < smoke["min_f1_macro"]:
