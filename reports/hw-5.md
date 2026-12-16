@@ -6,6 +6,7 @@ Kinopoisk. Результат обучения записывается в GitLa
 
 | Что | Ссылка |
 |---|---|
+| Проект в GitLab, ветка `hw-5` | [sf_balaba/engineering_practices_in_ml](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/tree/hw-5) |
 | Успешный pipeline | [#3210026939](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines/3210026939) |
 | Run, записанный из CI | [kinopoisk-smoke-train / Run 7](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/ml/candidates/7) |
 | CI job этого run | [smoke-train #19056734817](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/jobs/19056734817) |
