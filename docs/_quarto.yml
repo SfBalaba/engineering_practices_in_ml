@@ -1,0 +1,16 @@
+project:
+  type: website
+
+lang: ru
+
+website:
+  title: "Тональность отзывов Кинопоиска"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Главная
+
+format:
+  html:
+    theme: cosmo
+    toc: true

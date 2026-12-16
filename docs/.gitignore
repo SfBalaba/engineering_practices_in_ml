@@ -1,0 +1,4 @@
+/.quarto/
+**/*.quarto_ipynb
+# Собранный сайт: создаётся командой quarto render docs
+/_site/

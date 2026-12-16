@@ -1,0 +1,4 @@
+run,analyzer,ngram_min,ngram_max,val_accuracy,val_f1_macro,val_f1_negative,val_f1_neutral,val_f1_positive,train_f1_macro,delta_f1_vs_baseline,delta_f1_ci_low,delta_f1_ci_high,test_accuracy,test_f1_macro,n_features,fit_seconds,git_commit,data_md5
+baseline,word,1,1,0.677333,0.671065,0.765049,0.516903,0.731244,0.913438,,,,,,81312,8.342266,c6f589b3eaa338e4bf14d54cb3dc87d3873c823f,dc3a1ea3e6ebe3c55c51d35869a64226.dir
+word-bigrams,word,1,2,0.685333,0.673939,0.773585,0.504046,0.744186,0.956766,0.002874,-0.01231,0.018107,,,312031,12.757141,c6f589b3eaa338e4bf14d54cb3dc87d3873c823f,dc3a1ea3e6ebe3c55c51d35869a64226.dir
+char-ngrams,char_wb,3,5,0.691333,0.689655,0.781836,0.560575,0.726555,0.867331,0.01859,0.000773,0.038389,0.676,0.670941,171747,25.941799,c6f589b3eaa338e4bf14d54cb3dc87d3873c823f,dc3a1ea3e6ebe3c55c51d35869a64226.dir

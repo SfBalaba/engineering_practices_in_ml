@@ -19,6 +19,10 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.5",
 ]
+docs = [
+    "matplotlib>=3.11.2",
+    "quarto-cli>=1.11.9",
+]
 
 [tool.ruff]
 line-length = 100
