@@ -1,9 +1,27 @@
 # Инженерные практики в ML
 
-[![pipeline](https://gitlab.com/sf_balaba/engineering_practices_in_ml/badges/hw-5/pipeline.svg)](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines?ref=hw-5&status=success)
+[![pipeline](https://gitlab.com/sf_balaba/engineering_practices_in_ml/badges/hw-6/pipeline.svg)](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines?ref=hw-6&status=success)
 
-Последний успешный pipeline: [#3210026939](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines/3210026939)
-([все успешные](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines?ref=hw-5&status=success), новые сверху).
+Последний успешный pipeline: [#3210321040](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines/3210321040)
+([все успешные](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines?ref=hw-6&status=success), новые сверху).
+
+## Сайт проекта
+
+**<https://engineering-practices-in-ml-c96250.gitlab.io>** — [задача и данные](https://engineering-practices-in-ml-c96250.gitlab.io/),
+[установка и запуск](https://engineering-practices-in-ml-c96250.gitlab.io/setup.html), [результаты](https://engineering-practices-in-ml-c96250.gitlab.io/results.html).
+
+[![Главная страница сайта](reports/screenshots/quarto/01_index.png)](https://engineering-practices-in-ml-c96250.gitlab.io/)
+
+Лучшая модель определяет класс отзыва с accuracy 0.676 и macro-F1 0.671 на test.
+
+Собрать сайт локально (Quarto установится вместе с группой `docs`):
+
+```bash
+uv run --group docs quarto render docs   # результат в docs/_site/
+uv run python -m src.check_site          # проверить ссылки и изображения
+```
+
+После новых экспериментов обновите данные для сайта: `uv run python -m src.export_results`.
 
 ## Задача
 
@@ -98,6 +116,7 @@ uv run pre-commit run --all-files
 2. `smoke-train` — короткое обучение на 1500 отзывах, только если обе проверки прошли.
    Записывает параметры, метрики и модель в
    [Model experiments](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/ml/experiments/4) и сохраняет `metrics.json` как артефакт job.
+3. `pages` — собирает сайт из `docs/` и публикует его на GitLab Pages (только ветка `hw-6`).
 
 Чтобы запустить `smoke-train` локально, создайте файл `.env` (в Git он не попадает):
 
@@ -175,4 +194,5 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db   # http://127.0.0.1:50
 - [reports/hw-2.md](reports/hw-2.md) — DVC: пайплайн, remote, версии данных;
 - [reports/hw-3.md](reports/hw-3.md) — MLflow: эксперименты, артефакты запусков и моделей, таблица runs, сравнение runs;
 - [reports/hw-4.md](reports/hw-4.md) — пайплайн DVC: граф, cache, пересчёт после изменений, обработка ошибок;
-- [reports/hw-5.md](reports/hw-5.md) — GitLab CI: проверки, короткое обучение, Model experiments и Model registry.
+- [reports/hw-5.md](reports/hw-5.md) — GitLab CI: проверки, короткое обучение, Model experiments и Model registry;
+- [reports/hw-6.md](reports/hw-6.md) — сайт проекта на Quarto и GitLab Pages.
