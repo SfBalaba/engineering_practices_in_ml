@@ -36,18 +36,18 @@ def f( x ):
     return x
 ```
 
-<img src="./screenshots/Screenshot from 2026-11-15 18-22-34.png">
+<img src="./screenshots/pre_commit/Screenshot from 2026-11-15 18-22-34.png">
 
-<img src="./screenshots/Screenshot from 2026-11-15 18-23-26.png">
+<img src="./screenshots/pre_commit/Screenshot from 2026-11-15 18-23-26.png">
 
 Выход с кодом 1: Ruff исправил автоматически нарушения (неиспользуемые импорты, форматирование), и неиспользуемая переменная `y` требует ручного исправления.
 
 ### 3.2. Корректный код проходит
-<img src="./screenshots/Screenshot from 2026-11-15 18-23-34.png">
+<img src="./screenshots/pre_commit/pre_commit/Screenshot from 2026-11-15 18-23-34.png">
 
 ## 4. Обучение
 
-<img src="./screenshots/train.png">
+<img src="./screenshots/pre_commit/train.png">
 
 `artifacts/metrics.json` (только метрики на test):
 
@@ -63,7 +63,7 @@ def f( x ):
 ```console
 $ ls -la artifacts/
 ```
-<img src="./screenshots/artifacts.png">
+<img src="./screenshots/pre_commit/artifacts.png">
 
 Гиперпараметры выбраны по validation (лучшее значение f1_macro = 0.6899);
 test использовался один раз для итоговой оценки.

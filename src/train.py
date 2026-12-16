@@ -17,7 +17,7 @@ from sklearn.pipeline import Pipeline
 
 from src.utils import clean_text, compute_metrics
 
-DATA_DIR = Path("data/raw")
+DATA_DIR = Path("data/processed")
 ARTIFACTS_DIR = Path("artifacts")
 SEED = 42
 
@@ -28,15 +28,11 @@ CS = [0.3, 1.0, 3.0, 10.0]
 
 
 def load_split(name: str) -> pd.DataFrame:
-    """Загружает сплит из data/raw и приводит тексты к виду для классификатора."""
+    """Загружает подготовленный сплит из data/processed."""
     path = DATA_DIR / f"{name}.jsonl"
     if not path.is_file():
-        raise FileNotFoundError(
-            f"{path} не найден. Сначала выполните: uv run python -m src.get_data"
-        )
-    df = pd.read_json(path, lines=True)
-    df["text"] = df["text"].map(clean_text)
-    return df
+        raise FileNotFoundError(f"{path} не найден. Сначала выполните: uv run dvc repro")
+    return pd.read_json(path, lines=True)
 
 
 def make_vectorizer(
@@ -72,8 +68,8 @@ def main() -> None:
                 best_params, best_score = params, score
     print(f"Лучшие гиперпараметры: {best_params} (validation f1_macro={best_score:.4f})")
 
-    # Итоговая модель: лучшие параметры, обучение на train. clean_text внутри пайплайна
-    # (идемпотентен) позволяет подавать в сохранённую модель сырой текст.
+    # Итоговая модель: лучшие параметры, обучение на train. Данные уже очищены в prepare,
+    # clean_text внутри пайплайна (идемпотентен) нужен, чтобы модель принимала сырой текст.
     model = Pipeline(
         [
             (
