@@ -1,5 +1,10 @@
 # Инженерные практики в ML
 
+[![pipeline](https://gitlab.com/sf_balaba/engineering_practices_in_ml/badges/hw-5/pipeline.svg)](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines?ref=hw-5&status=success)
+
+Последний успешный pipeline: [#3210026939](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines/3210026939)
+([все успешные](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/pipelines?ref=hw-5&status=success), новые сверху).
+
 ## Задача
 
 Классификация тональности русскоязычных отзывов (sentiment analysis, 3 класса:
@@ -78,11 +83,47 @@ uv run dvc status            # сравнить рабочую копию с dvc
 ```bash
 uv run ruff check .
 uv run ruff format --check .
+uv run pytest
 uv run pre-commit run --all-files
 ```
 
-Настройки Ruff — в `pyproject.toml`, хуки (ruff, ruff-format, проверка `uv.lock`,
-базовые проверки файлов) — в `.pre-commit-config.yaml`.
+Настройки Ruff и pytest — в `pyproject.toml`, хуки (ruff, ruff-format, проверка `uv.lock`,
+базовые проверки файлов) — в `.pre-commit-config.yaml`. Тестам датасет не нужен.
+
+## GitLab CI
+
+После каждого push в [GitLab](https://gitlab.com/sf_balaba/engineering_practices_in_ml) выполняются jobs из `.gitlab-ci.yml`:
+
+1. `lint` и `test` — те же команды ruff и pytest, что и выше;
+2. `smoke-train` — короткое обучение на 1500 отзывах, только если обе проверки прошли.
+   Записывает параметры, метрики и модель в
+   [Model experiments](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/ml/experiments/4) и сохраняет `metrics.json` как артефакт job.
+
+Чтобы запустить `smoke-train` локально, создайте файл `.env` (в Git он не попадает):
+
+```
+MLFLOW_TRACKING_URI=https://gitlab.com/api/v4/projects/90407037/ml/mlflow
+MLFLOW_TRACKING_TOKEN=<токен GitLab с правами на Model Registry and Experiments>
+```
+
+```bash
+export UV_ENV_FILE=.env
+uv run dvc repro prepare
+uv run python -m src.smoke_train
+```
+
+В CI те же переменные заданы в Settings → CI/CD → Variables. Если токен создан как Protected,
+`smoke-train` работает только в защищённых ветках.
+
+### Регистрация модели
+
+Основная модель из пайплайна DVC хранится в
+[Model registry](https://gitlab.com/sf_balaba/engineering_practices_in_ml/-/ml/models/3009435), текущая версия — `0.1.0`. Новая версия:
+
+```bash
+uv run dvc repro                             # модель должна соответствовать dvc.lock
+uv run python -m src.register_model 0.2.0    # нужны .env и чистое рабочее дерево Git
+```
 
 ## Модель
 
@@ -133,4 +174,5 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db   # http://127.0.0.1:50
 - [reports/hw-1.md](reports/hw-1.md) — загрузка данных, pre-commit, обучение;
 - [reports/hw-2.md](reports/hw-2.md) — DVC: пайплайн, remote, версии данных;
 - [reports/hw-3.md](reports/hw-3.md) — MLflow: эксперименты, артефакты запусков и моделей, таблица runs, сравнение runs;
-- [reports/hw-4.md](reports/hw-4.md) — пайплайн DVC: граф, cache, пересчёт после изменений, обработка ошибок.
+- [reports/hw-4.md](reports/hw-4.md) — пайплайн DVC: граф, cache, пересчёт после изменений, обработка ошибок;
+- [reports/hw-5.md](reports/hw-5.md) — GitLab CI: проверки, короткое обучение, Model experiments и Model registry.
