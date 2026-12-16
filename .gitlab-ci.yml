@@ -3,6 +3,7 @@
 stages:
   - check
   - train
+  - deploy
 
 default:
   # Версия uv закреплена в образе, версии библиотек — в uv.lock.
@@ -49,3 +50,18 @@ smoke-train:
     paths:
       - artifacts/smoke/metrics.json
     expire_in: never
+
+# Сборка сайта из docs/ и публикация на GitLab Pages.
+pages:
+  stage: deploy
+  needs: [lint, test]
+  script:
+    - uv run --group docs quarto render docs
+    - uv run python -m src.check_site
+  pages:
+    publish: docs/_site
+  artifacts:
+    paths:
+      - docs/_site
+  rules:
+    - if: $CI_COMMIT_BRANCH == "hw-6"

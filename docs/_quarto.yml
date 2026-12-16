@@ -8,9 +8,15 @@ website:
   navbar:
     left:
       - href: index.qmd
-        text: Главная
+        text: Задача и данные
+      - href: setup.qmd
+        text: Установка и запуск
       - href: results.qmd
         text: Результаты
+    right:
+      - icon: gitlab
+        href: https://gitlab.com/sf_balaba/engineering_practices_in_ml
+        aria-label: Репозиторий в GitLab
 
 format:
   html:
