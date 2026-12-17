@@ -9,15 +9,19 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=1000]
 
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.11.4
-    hooks:
-      - id: ruff
-        args: [--fix]
-      - id: ruff-format
-
   - repo: local
     hooks:
+      # Ruff берётся из uv.lock: одна версия в pre-commit, в терминале и в CI.
+      - id: ruff
+        name: ruff
+        entry: uv run ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff-format
+        entry: uv run ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
       - id: uv-lock-check
         name: uv lock --check
         entry: uv lock --check
