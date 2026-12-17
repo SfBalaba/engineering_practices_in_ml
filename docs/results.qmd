@@ -1,0 +1,170 @@
+---
+title: "Результаты экспериментов"
+---
+
+```{python}
+#| include: false
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import Markdown
+
+# Таблица, графики и числа в тексте берутся из одного файла (src/export_results.py).
+runs = pd.read_csv("data/experiments.csv", index_col="run")
+best = runs["val_f1_macro"].idxmax()
+baseline, winner = runs.loc["baseline"], runs.loc[best]
+
+INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
+STYLES = {
+    "baseline": ("#257de0", "o"),
+    "word-bigrams": ("#f47230", "s"),
+    "char-ngrams": ("#00b894", "D"),
+}
+plt.rcParams.update({"font.size": 10, "text.color": INK, "xtick.color": MUTED})
+
+
+def ru(value, digits=3, sign=False):
+    """Число с десятичной запятой."""
+    return f"{value:{'+' if sign else ''}.{digits}f}".replace(".", ",").replace("-", "−")
+
+
+def clean_axes(ax):
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(length=0)
+    ax.xaxis.set_major_formatter(lambda x, _: ru(x, 2))
+```
+
+Сравнивались три способа превратить текст отзыва в признаки TF-IDF. Классификатор везде один:
+логистическая регрессия. Все варианты обучены на одних и тех же данных и отличаются только
+признаками.
+
+- **`baseline`** — отдельные слова;
+- **`word-bigrams`** — слова и пары соседних слов. Пара «не понравился» несёт другой смысл,
+  чем слово «понравился»;
+- **`char-ngrams`** — кусочки слов длиной 3–5 символов. Разные формы слова («скучный»,
+  «скучная») получают общие признаки.
+
+::: {.callout-tip title="Главный результат"}
+Лучший вариант — `{python} best`: macro-F1 на validation `{python} ru(winner["val_f1_macro"])`
+против `{python} ru(baseline["val_f1_macro"])` у `baseline`. На test эта модель получила
+macro-F1 `{python} ru(winner["test_f1_macro"])` и accuracy `{python} ru(winner["test_accuracy"])`.
+:::
+
+## Сравнение вариантов
+
+**F1** показывает, насколько хорошо модель находит класс и не путает его с другими: 1 — без
+ошибок. **Macro-F1** — среднее F1 по трём классам, по нему выбиралась модель. Если отвечать
+наугад, получится около 0,33.
+
+```{python}
+#| echo: false
+#| label: tbl-results
+#| tbl-cap: "Метрики трёх вариантов на validation (1500 отзывов). Лучшее значение в столбце выделено"
+columns = {
+    "val_accuracy": "Accuracy",
+    "val_f1_macro": "Macro-F1",
+    "val_f1_negative": "F1, негативные",
+    "val_f1_neutral": "F1, нейтральные",
+    "val_f1_positive": "F1, позитивные",
+}
+table = pd.DataFrame(index=[f"`{name}`" for name in runs.index])
+for key, title in columns.items():
+    top = runs[key].max()
+    table[title] = [f"**{ru(v)}**" if v == top else ru(v) for v in runs[key]]
+table["Признаков"] = [f"{n:,}".replace(",", " ") for n in runs["n_features"]]
+table["Обучение, с"] = [f"{t:.0f}" for t in runs["fit_seconds"]]
+table.index.name = "Вариант"
+Markdown(table.to_markdown(colalign=["left"] + ["right"] * table.shape[1], disable_numparse=True))
+```
+
+```{python}
+#| echo: false
+#| label: fig-classes
+#| fig-cap: "F1 по классам на validation. Подписано лучшее значение в каждой строке. Ось начинается не с нуля"
+#| fig-alt: "Точечный график F1 трёх вариантов по классам. На нейтральных отзывах char-ngrams заметно впереди, на позитивных лучше word-bigrams"
+rows = {
+    "val_f1_macro": "Macro-F1\n(среднее)",
+    "val_f1_negative": "Негативные",
+    "val_f1_neutral": "Нейтральные",
+    "val_f1_positive": "Позитивные",
+}
+fig, ax = plt.subplots(figsize=(8, 4.2))
+for i, (name, (color, marker)) in enumerate(STYLES.items()):
+    y = [row + (i - 1) * 0.22 for row in range(len(rows))]
+    values = runs.loc[name, list(rows)]
+    ax.scatter(values, y, s=70, color=color, marker=marker, label=name, zorder=3)
+    for value, key, pos in zip(values, rows, y, strict=True):
+        if value == runs[key].max():
+            ax.annotate(
+                ru(value), (value, pos), xytext=(9, 0), textcoords="offset points", va="center"
+            )
+for row in range(1, len(rows)):
+    ax.axhline(row - 0.5, color=GRID, linewidth=0.8)
+ax.set_yticks(range(len(rows)), rows.values())
+ax.set_ylim(len(rows) - 0.5, -0.5)
+ax.set_xlim(0.45, 0.85)
+ax.set_xlabel("F1 на validation (больше — лучше)", color=MUTED)
+clean_axes(ax)
+ax.legend(loc="lower left", bbox_to_anchor=(0, 1), ncols=3, frameon=False, handletextpad=0.2)
+plt.show()
+```
+
+Труднее всего всем вариантам даются нейтральные отзывы. Возможная причина: в них бывает и
+похвала, и критика. Именно здесь `char-ngrams` выигрывает больше всего (@fig-classes). На позитивных отзывах впереди
+`word-bigrams`.
+
+## Насколько можно верить разнице
+
+Validation — это всего 1500 отзывов, поэтому небольшая разница может быть случайной. Чтобы это
+оценить, для каждого варианта посчитан 95% доверительный интервал улучшения относительно
+`baseline` (bootstrap, 1000 повторов).
+
+```{python}
+#| echo: false
+#| label: fig-delta
+#| fig-cap: "Прирост macro-F1 относительно baseline и его 95% доверительный интервал. Если интервал пересекает ноль, улучшение не доказано"
+#| fig-alt: "Интервал word-bigrams пересекает ноль, интервал char-ngrams целиком правее нуля, но почти касается его"
+changed = runs.drop(index="baseline")
+fig, ax = plt.subplots(figsize=(8, 2.2))
+for row, (name, run) in enumerate(changed.iterrows()):
+    color, marker = STYLES[name]
+    low, high = run["delta_f1_ci_low"], run["delta_f1_ci_high"]
+    ax.plot([low, high], [row, row], color=color, linewidth=2, solid_capstyle="round")
+    ax.scatter(run["delta_f1_vs_baseline"], row, s=80, color=color, marker=marker, zorder=3)
+    ax.annotate(
+        f"{ru(run['delta_f1_vs_baseline'], sign=True)}  [{ru(low, sign=True)}; {ru(high, sign=True)}]",
+        (high, row), xytext=(10, 0), textcoords="offset points", va="center",
+    )  # fmt: skip
+ax.axvline(0, color=MUTED, linewidth=1)
+ax.set_yticks(range(len(changed)), changed.index)
+ax.set_ylim(len(changed) - 0.5, -0.5)
+ax.set_xlim(-0.02, 0.065)
+ax.set_xlabel("Прирост macro-F1 относительно baseline", color=MUTED)
+clean_axes(ax)
+plt.show()
+```
+
+- **`word-bigrams`**: интервал пересекает ноль, улучшение не доказано.
+- **`char-ngrams`**: интервал целиком выше нуля, но начинается почти от него. Улучшение есть,
+  однако небольшое.
+
+## Ограничения
+
+- На test проверена только выбранная модель: если сравнивать на нём все варианты, он перестанет
+  быть независимой проверкой. Поэтому test-метрик остальных вариантов здесь нет.
+- Использовано одно разбиение данных и один seed, на другом разбиении разница может измениться.
+- Сравнивались только признаки. Параметры классификатора отдельно не подбирались.
+- В train нет отзывов короче 20 слов, поэтому на коротких фразах модель может ошибаться чаще. Отдельно
+  это не измерялось.
+
+::: {.callout-note collapse="true" title="Откуда эти числа"}
+Запуски сделаны на коммите `{python} baseline["git_commit"][:7]`, md5 данных
+`{python} baseline["data_md5"].removesuffix(".dir")`. Команды:
+
+```bash
+uv run python -m src.experiments       # обучает три варианта, пишет в MLflow
+uv run python -m src.export_results    # обновляет docs/data/experiments.csv
+```
+:::

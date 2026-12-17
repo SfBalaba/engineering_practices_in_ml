@@ -1,0 +1,25 @@
+project:
+  type: website
+
+lang: ru
+
+website:
+  title: "Тональность отзывов Кинопоиска"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Задача и данные
+      - href: setup.qmd
+        text: Установка и запуск
+      - href: results.qmd
+        text: Результаты
+    right:
+      - icon: gitlab
+        href: https://gitlab.com/sf_balaba/engineering_practices_in_ml
+        aria-label: Репозиторий в GitLab
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    fig-format: svg

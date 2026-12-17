@@ -16,12 +16,23 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
     "ruff>=0.17.5",
+]
+docs = [
+    "matplotlib>=3.11.2",
+    "quarto-cli>=1.11.9",
 ]
 
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+# В отчётах есть намеренно неотформатированные примеры кода.
+extend-exclude = ["reports"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
